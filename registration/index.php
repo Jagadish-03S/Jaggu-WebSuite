@@ -1,5 +1,9 @@
 <?php
 session_start();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['csrf_token'];
 $errors = $_SESSION['reg_errors'] ?? [];
 $old = $_SESSION['reg_old'] ?? [];
 unset($_SESSION['reg_errors'], $_SESSION['reg_old']);
@@ -66,6 +70,7 @@ function old_val(array $old, string $key, string $default = ''): string {
           <div id="clientErrorBanner" class="alert alert-error" style="display: none;"></div>
 
           <form id="registrationForm" action="process.php" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
             <div class="form-grid">
               <div class="form-group">
                 <label for="full_name">Full Name <span class="required-star">*</span></label>
@@ -160,8 +165,14 @@ function old_val(array $old, string $key, string $default = ''): string {
 
               <div class="form-group">
                 <label for="course">Course <span class="required-star">*</span></label>
-                <input type="text" id="course" name="course" class="form-control" placeholder="e.g. B.E. Computer Science &amp; Engineering" value="<?php echo old_val($old, 'course'); ?>" required>
+                <input type="text" id="course" name="course" class="form-control" placeholder="e.g. B.E." value="<?php echo old_val($old, 'course'); ?>" required>
                 <span class="error-text" id="err_course"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="branch">Branch <span class="required-star">*</span></label>
+                <input type="text" id="branch" name="branch" class="form-control" placeholder="e.g. Computer Science &amp; Engineering" value="<?php echo old_val($old, 'branch'); ?>" required>
+                <span class="error-text" id="err_branch"></span>
               </div>
 
               <div class="form-group">
@@ -178,6 +189,12 @@ function old_val(array $old, string $key, string $default = ''): string {
                   ?>
                 </select>
                 <span class="error-text" id="err_semester"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="admission_year">Admission Year <span class="required-star">*</span></label>
+                <input type="number" id="admission_year" name="admission_year" class="form-control" placeholder="e.g. 2024" min="2000" max="2035" value="<?php echo old_val($old, 'admission_year'); ?>" required>
+                <span class="error-text" id="err_admission_year"></span>
               </div>
 
               <div class="form-group">

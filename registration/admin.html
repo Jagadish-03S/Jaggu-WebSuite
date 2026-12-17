@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal | Jaggu WebSuite</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="../index.html" class="nav-brand">
+        <span class="brand-mark">JW</span>
+        <span>Jaggu WebSuite</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../resume.html">Resume</a>
+        <a href="index.html">Register</a>
+        <a href="admin.html" class="nav-cta active">Admin Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header">
+      <div class="container">
+        <span class="page-eyebrow">Protected Administration</span>
+        <h1>Registered Candidates</h1>
+        <p>Sign in with your Supabase Admin account to view, search, and export student registrations.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <!-- Login Card -->
+        <div id="loginSection" class="form-card" style="max-width: 480px; margin: 0 auto;">
+          <h2 style="margin-bottom: 0.5rem;">Admin Sign In</h2>
+          <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 1.5rem;">
+            Authenticate via Supabase Auth to access student records.
+          </p>
+          <div id="loginError" class="alert alert-error" style="display: none;"></div>
+          <form id="adminLoginForm">
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label for="adminEmail">Admin Email</label>
+              <input type="email" id="adminEmail" class="form-control" placeholder="admin@example.com" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+              <label for="adminPassword">Password</label>
+              <input type="password" id="adminPassword" class="form-control" placeholder="Enter password" required>
+            </div>
+            <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%;">Sign In</button>
+          </form>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" style="display: none;">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Registrations</div>
+              <div class="stat-value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unique Branches</div>
+              <div class="stat-value" id="statBranches">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Latest Reg No</div>
+              <div class="stat-value" id="statLatest" style="font-size: 1.35rem; padding-top: 0.35rem;">--</div>
+            </div>
+          </div>
+
+          <div class="admin-toolbar">
+            <input type="text" id="searchInput" class="form-control" style="max-width: 340px;" placeholder="Search by name, reg no, branch, or college...">
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" id="refreshBtn" class="btn btn-secondary btn-sm">Refresh</button>
+              <button type="button" id="exportCsvBtn" class="btn btn-outline-cyan btn-sm">Export CSV</button>
+              <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">Sign Out</button>
+            </div>
+          </div>
+
+          <div id="dashError" class="alert alert-error" style="display: none;"></div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Reg No</th>
+                  <th>Full Name</th>
+                  <th>Course &amp; Branch</th>
+                  <th>Semester</th>
+                  <th>College</th>
+                  <th>Mobile</th>
+                  <th>Email</th>
+                  <th>Reg Date</th>
+                </tr>
+              </thead>
+              <tbody id="candidatesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Jaggu WebSuite &bull; Admin Portal.</p>
+      <div class="footer-links">
+        <a href="../index.html">Home</a>
+        <a href="index.html">Registration Form</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="config/supabase.js"></script>
+  <script>
+    $(document).ready(function () {
+      const { url, publishableKey } = window.SUPABASE_CONFIG;
+      let accessToken = sessionStorage.getItem('jaggu_admin_token') || '';
+      let allRows = [];
+
+      function showDashboard() {
+        $('#loginSection').hide();
+        $('#dashboardSection').fadeIn();
+        loadCandidates();
+      }
+
+      if (accessToken) {
+        showDashboard();
+      }
+
+      $('#adminLoginForm').on('submit', async function (e) {
+        e.preventDefault();
+        $('#loginError').hide();
+        const email = $.trim($('#adminEmail').val());
+        const password = $('#adminPassword').val();
+        $('#loginBtn').prop('disabled', true).text('Signing in...');
+
+        try {
+          const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: {
+              apikey: publishableKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.access_token) {
+            throw new Error(data.error_description || data.msg || 'Invalid login credentials.');
+          }
+          accessToken = data.access_token;
+          sessionStorage.setItem('jaggu_admin_token', accessToken);
+          showDashboard();
+        } catch (err) {
+          $('#loginError').text(err.message).fadeIn();
+        } finally {
+          $('#loginBtn').prop('disabled', false).text('Sign In');
+        }
+      });
+
+      async function loadCandidates() {
+        $('#dashError').hide();
+        try {
+          const res = await fetch(`${url}/rest/v1/student_registrations?select=*&order=created_at.desc`, {
+            headers: {
+              apikey: publishableKey,
+              Authorization: `Bearer ${accessToken}`
+            }
+          });
+          if (res.status === 401) {
+            sessionStorage.removeItem('jaggu_admin_token');
+            location.reload();
+            return;
+          }
+          const rows = await res.json();
+          if (!res.ok) {
+            throw new Error(rows.message || 'Failed to load candidates.');
+          }
+          allRows = rows;
+          updateStats(rows);
+          renderTable(rows);
+        } catch (err) {
+          $('#dashError').text(err.message).fadeIn();
+        }
+      }
+
+      function updateStats(rows) {
+        $('#statTotal').text(rows.length);
+        const branches = new Set(rows.map(r => (r.branch || '').trim()).filter(Boolean));
+        $('#statBranches').text(branches.size);
+        $('#statLatest').text(rows.length ? rows[0].registration_number : '--');
+      }
+
+      function renderTable(rows) {
+        const $tbody = $('#candidatesBody').empty();
+        if (!rows.length) {
+          $tbody.append('<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No registrations found.</td></tr>');
+          return;
+        }
+        rows.forEach(function (r) {
+          const $tr = $('<tr>');
+          $tr.append($('<td>').text(r.registration_number));
+          $tr.append($('<td>').text(r.full_name));
+          $tr.append($('<td>').text((r.course || '') + ' - ' + (r.branch || '')));
+          $tr.append($('<td>').text(r.semester));
+          $tr.append($('<td>').text(r.college_name));
+          $tr.append($('<td>').text(r.mobile));
+          $tr.append($('<td>').text(r.email));
+          $tr.append($('<td>').text(r.registration_date));
+          $tbody.append($tr);
+        });
+      }
+
+      $('#searchInput').on('input', function () {
+        const q = $(this).val().toLowerCase();
+        const filtered = allRows.filter(r =>
+          (r.full_name || '').toLowerCase().includes(q) ||
+          (r.registration_number || '').toLowerCase().includes(q) ||
+          (r.branch || '').toLowerCase().includes(q) ||
+          (r.college_name || '').toLowerCase().includes(q)
+        );
+        renderTable(filtered);
+      });
+
+      $('#refreshBtn').on('click', loadCandidates);
+
+      $('#logoutBtn').on('click', function () {
+        sessionStorage.removeItem('jaggu_admin_token');
+        location.reload();
+      });
+
+      $('#exportCsvBtn').on('click', function () {
+        if (!allRows.length) return;
+        const headers = ['registration_number', 'full_name', 'date_of_birth', 'gender', 'email', 'mobile', 'college_name', 'course', 'branch', 'semester', 'admission_year', 'registration_date'];
+        const csv = [
+          headers.join(','),
+          ...allRows.map(r => headers.map(h => '"' + String(r[h] ?? '').replace(/"/g, '""') + '"').join(','))
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'student_registrations.csv';
+        a.click();
+      });
+    });
+  </script>
+</body>
+</html>

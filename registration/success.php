@@ -8,8 +8,7 @@ if (empty($_SESSION['reg_success'])) {
 
 $result = $_SESSION['reg_success'];
 $data = $result['data'];
-$dbSaved = $result['db_saved'];
-$refId = $result['ref_id'];
+$regNumber = $result['reg_number'];
 $submittedAt = $result['submitted_at'];
 
 function esc(string $val): string {
@@ -53,30 +52,28 @@ function esc(string $val): string {
       <div class="container">
         <span class="page-eyebrow">Confirmation Slip</span>
         <h1>Registration Successful</h1>
-        <p>Your application has been validated and recorded. Reference ID: <strong><?php echo esc($refId); ?></strong></p>
+        <p>Your application has been validated and saved to Supabase PostgreSQL. Registration Number: <strong><?php echo esc($regNumber); ?></strong></p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="alert alert-success no-print">
-          <strong>Success!</strong> Your registration details have been submitted and verified.
-          <?php if ($dbSaved): ?>
-            Data has also been saved to the MySQL database.
-          <?php endif; ?>
+          <strong>Success!</strong> Your registration details have been submitted, verified, and stored securely in Supabase PostgreSQL.
         </div>
 
         <div class="form-card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
             <div>
               <h2>Submitted Registration Details</h2>
-              <p style="color: var(--text-muted); font-size: 0.9rem;">Submitted on <?php echo esc($submittedAt); ?> &bull; Ref: <?php echo esc($refId); ?></p>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">Submitted on <?php echo esc($submittedAt); ?> &bull; Reg No: <?php echo esc($regNumber); ?></p>
             </div>
             <button type="button" onclick="window.print()" class="btn btn-primary btn-sm no-print">Print Confirmation</button>
           </div>
 
           <table class="summary-table">
             <tbody>
+              <tr><th>Registration Number</th><td><strong><?php echo esc($regNumber); ?></strong></td></tr>
               <tr><th>Full Name</th><td><?php echo esc($data['full_name']); ?></td></tr>
               <tr><th>Date of Birth</th><td><?php echo esc($data['dob']); ?></td></tr>
               <tr><th>Gender</th><td><?php echo esc($data['gender']); ?></td></tr>
@@ -89,7 +86,9 @@ function esc(string $val): string {
               <tr><th>Qualification</th><td><?php echo esc($data['qualification']); ?></td></tr>
               <tr><th>College Name</th><td><?php echo esc($data['college_name']); ?></td></tr>
               <tr><th>Course</th><td><?php echo esc($data['course']); ?></td></tr>
+              <tr><th>Branch</th><td><?php echo esc($data['branch']); ?></td></tr>
               <tr><th>Semester</th><td><?php echo esc($data['semester']); ?></td></tr>
+              <tr><th>Admission Year</th><td><?php echo esc($data['admission_year']); ?></td></tr>
               <tr><th>Registration Date</th><td><?php echo esc($data['registration_date']); ?></td></tr>
             </tbody>
           </table>

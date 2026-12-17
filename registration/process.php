@@ -1,22 +1,42 @@
 <?php
 session_start();
+require_once __DIR__ . '/config/supabase.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
     exit;
 }
 
+// 1. CSRF Protection
+$submittedToken = $_POST['csrf_token'] ?? '';
+$sessionToken = $_SESSION['csrf_token'] ?? '';
+if ($sessionToken === '' || !hash_equals($sessionToken, $submittedToken)) {
+    $_SESSION['reg_errors'] = ['Invalid or expired security token. Please refresh the page and try again.'];
+    header('Location: index.php');
+    exit;
+}
+
+// 2. Basic Rate Limiting (5-second cooldown between submissions)
+$now = time();
+if (isset($_SESSION['last_reg_submit']) && ($now - (int)$_SESSION['last_reg_submit']) < 5) {
+    $_SESSION['reg_errors'] = ['Too many requests. Please wait a few seconds before submitting again.'];
+    header('Location: index.php');
+    exit;
+}
+
+// 3. Collect & Sanitize Input
 $fields = [
     'full_name', 'dob', 'gender', 'email', 'mobile', 'address',
     'state', 'district', 'pin_code', 'qualification',
-    'college_name', 'course', 'semester', 'registration_date'
+    'college_name', 'course', 'branch', 'semester', 'admission_year', 'registration_date'
 ];
 
 $data = [];
 foreach ($fields as $field) {
-    $data[$field] = trim($_POST[$field] ?? '');
+    $data[$field] = trim((string)($_POST[$field] ?? ''));
 }
 
+// 4. Server-Side Validation
 $errors = [];
 
 if (strlen($data['full_name']) < 3 || !preg_match('/^[a-zA-Z\s.]+$/', $data['full_name'])) {
@@ -67,8 +87,16 @@ if (strlen($data['course']) < 2) {
     $errors[] = 'Please enter a valid Course.';
 }
 
+if (strlen($data['branch']) < 2) {
+    $errors[] = 'Please enter a valid Branch.';
+}
+
 if (empty($data['semester'])) {
     $errors[] = 'Please select a Semester.';
+}
+
+if (!preg_match('/^\d{4}$/', $data['admission_year']) || (int)$data['admission_year'] < 2000 || (int)$data['admission_year'] > 2035) {
+    $errors[] = 'Please enter a valid 4-digit Admission Year.';
 }
 
 if (empty($data['registration_date']) || strtotime($data['registration_date']) === false) {
@@ -82,58 +110,43 @@ if (!empty($errors)) {
     exit;
 }
 
-// Optional MySQL persistence (XAMPP default: localhost, root, empty password)
-$dbSaved = false;
-$dbHost = '127.0.0.1';
-$dbName = 'jaggu_websuite';
-$dbUser = 'root';
-$dbPass = '';
+// 5. Prepare Supabase Payload
+$registrationNumber = 'JW-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(3)));
 
-try {
-    $dsn = "mysql:host=$dbHost;dbname=$dbName;charset=utf8mb4";
-    $pdo = new PDO($dsn, $dbUser, $dbPass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+$payload = [
+    'registration_number' => $registrationNumber,
+    'full_name'           => $data['full_name'],
+    'date_of_birth'       => $data['dob'],
+    'gender'              => $data['gender'],
+    'email'               => $data['email'],
+    'mobile'              => $data['mobile'],
+    'address'             => $data['address'],
+    'state'               => $data['state'],
+    'district'            => $data['district'],
+    'pin_code'            => $data['pin_code'],
+    'qualification'       => $data['qualification'],
+    'college_name'        => $data['college_name'],
+    'course'              => $data['course'],
+    'branch'              => $data['branch'],
+    'semester'            => $data['semester'],
+    'admission_year'      => (int)$data['admission_year'],
+    'registration_date'   => $data['registration_date'],
+];
 
-    $stmt = $pdo->prepare(
-        'INSERT INTO registrations (
-            full_name, dob, gender, email, mobile, address, state, district,
-            pin_code, qualification, college_name, course, semester, registration_date
-        ) VALUES (
-            :full_name, :dob, :gender, :email, :mobile, :address, :state, :district,
-            :pin_code, :qualification, :college_name, :course, :semester, :registration_date
-        )'
-    );
+$result = supabase_insert_registration($payload);
 
-    $stmt->execute([
-        ':full_name' => $data['full_name'],
-        ':dob' => $data['dob'],
-        ':gender' => $data['gender'],
-        ':email' => $data['email'],
-        ':mobile' => $data['mobile'],
-        ':address' => $data['address'],
-        ':state' => $data['state'],
-        ':district' => $data['district'],
-        ':pin_code' => $data['pin_code'],
-        ':qualification' => $data['qualification'],
-        ':college_name' => $data['college_name'],
-        ':course' => $data['course'],
-        ':semester' => $data['semester'],
-        ':registration_date' => $data['registration_date'],
-    ]);
-
-    $dbSaved = true;
-} catch (PDOException $e) {
-    // Gracefully continue if database is not yet configured
-    $dbSaved = false;
+if (!$result['ok']) {
+    $_SESSION['reg_errors'] = [$result['error']];
+    $_SESSION['reg_old'] = $data;
+    header('Location: index.php');
+    exit;
 }
 
+$_SESSION['last_reg_submit'] = $now;
 $_SESSION['reg_success'] = [
-    'data' => $data,
-    'db_saved' => $dbSaved,
+    'data'         => $data,
+    'reg_number'   => $registrationNumber,
     'submitted_at' => date('Y-m-d H:i:s'),
-    'ref_id' => 'JW-' . strtoupper(substr(md5(uniqid((string)mt_rand(), true)), 0, 8)),
 ];
 
 header('Location: success.php');

@@ -28,7 +28,8 @@ $(document).ready(function () {
     setTimeout(clearErrors, 10);
   });
 
-  $form.on('submit', function (e) {
+  $form.on('submit', async function (e) {
+    e.preventDefault();
     clearErrors();
     let isValid = true;
 
@@ -44,7 +45,9 @@ $(document).ready(function () {
     const qualification = $('#qualification').val();
     const collegeName = $.trim($('#college_name').val());
     const course = $.trim($('#course').val());
+    const branch = $.trim($('#branch').val());
     const semester = $('#semester').val();
+    const admissionYear = $.trim($('#admission_year').val());
     const regDate = $('#registration_date').val();
 
     if (fullName.length < 3 || !/^[a-zA-Z\s.]+$/.test(fullName)) {
@@ -115,8 +118,18 @@ $(document).ready(function () {
       isValid = false;
     }
 
+    if (branch.length < 2) {
+      setError('branch', 'err_branch', 'Please enter your branch.');
+      isValid = false;
+    }
+
     if (semester === '') {
       setError('semester', 'err_semester', 'Please select your semester.');
+      isValid = false;
+    }
+
+    if (!/^\d{4}$/.test(admissionYear) || parseInt(admissionYear, 10) < 2000 || parseInt(admissionYear, 10) > 2035) {
+      setError('admission_year', 'err_admission_year', 'Enter a valid 4-digit admission year.');
       isValid = false;
     }
 
@@ -126,11 +139,57 @@ $(document).ready(function () {
     }
 
     if (!isValid) {
-      e.preventDefault();
       $('#clientErrorBanner')
         .text('Please fix the highlighted errors before submitting the registration form.')
         .fadeIn();
       $('html, body').animate({ scrollTop: $('#registrationForm').offset().top - 90 }, 300);
+      return;
     }
+
+    const $btn = $('#submitBtn');
+    const originalText = $btn.text();
+    $btn.prop('disabled', true).text('Submitting...');
+
+    const randomHex = Math.floor(100000 + Math.random() * 900000).toString();
+    const registrationNumber = 'JW-' + new Date().getFullYear() + '-' + randomHex;
+
+    const payload = {
+      registration_number: registrationNumber,
+      full_name: fullName,
+      date_of_birth: dob,
+      gender: gender,
+      email: email,
+      mobile: mobile,
+      address: address,
+      state: state,
+      district: district,
+      pin_code: pinCode,
+      qualification: qualification,
+      college_name: collegeName,
+      course: course,
+      branch: branch,
+      semester: semester,
+      admission_year: parseInt(admissionYear, 10),
+      registration_date: regDate
+    };
+
+    const result = await supabaseInsertRegistration(payload);
+    $btn.prop('disabled', false).text(originalText);
+
+    if (!result.ok) {
+      $('#clientErrorBanner').text(result.error).fadeIn();
+      $('html, body').animate({ scrollTop: $('#registrationForm').offset().top - 90 }, 300);
+      return;
+    }
+
+    sessionStorage.setItem(
+      'jaggu_reg_success',
+      JSON.stringify({
+        ...payload,
+        submitted_at: new Date().toLocaleString()
+      })
+    );
+
+    window.location.href = 'success.html';
   });
 });
