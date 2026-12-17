@@ -1069,3 +1069,53 @@ textarea.form-control {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   Mobile / Phone Optimization (<= 640px)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .container {
+    padding: 0 1rem;
+  }
+
+  .page-header {
+    padding: 2.5rem 0 1.75rem;
+  }
+
+  .section {
+    padding: 2.25rem 0;
+  }
+
+  .form-card {
+    padding: 1.25rem;
+  }
+
+  .form-control {
+    font-size: 16px; /* Prevents mobile browser auto-zoom on focus */
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions .btn,
+  .hero-actions .btn {
+    width: 100%;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-toolbar #searchInput {
+    max-width: 100% !important;
+  }
+
+  .admin-toolbar > div {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem !important;
+  }
+}
