@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact | Jaggu WebSuite</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-brand">
+        <span class="brand-mark">JW</span>
+        <span>Jaggu WebSuite</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="education.html">Education</a>
+        <a href="skills.html">Skills</a>
+        <a href="projects.html">Projects</a>
+        <a href="achievements.html">Achievements</a>
+        <a href="resume.html">Resume</a>
+        <a href="contact.html" class="active">Contact</a>
+        <a href="registration/index.php" class="nav-cta">Register Online</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header">
+      <div class="container">
+        <span class="page-eyebrow">Get In Touch</span>
+        <h1>Contact Me</h1>
+        <p>Have a question, project idea, or collaboration opportunity? Send a message below.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid-2">
+        <div class="form-card">
+          <h3 style="margin-bottom: 1.25rem;">Send a Message</h3>
+          <div id="contactStatus" class="alert" style="display: none;"></div>
+          <form id="contactForm" novalidate>
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label for="contactName">Your Name <span class="required-star">*</span></label>
+              <input type="text" id="contactName" class="form-control" placeholder="Enter your name">
+              <span class="error-text" id="contactNameError"></span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label for="contactEmail">Email Address <span class="required-star">*</span></label>
+              <input type="email" id="contactEmail" class="form-control" placeholder="you@example.com">
+              <span class="error-text" id="contactEmailError"></span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label for="contactSubject">Subject <span class="required-star">*</span></label>
+              <input type="text" id="contactSubject" class="form-control" placeholder="Project inquiry / Collaboration">
+              <span class="error-text" id="contactSubjectError"></span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+              <label for="contactMessage">Message <span class="required-star">*</span></label>
+              <textarea id="contactMessage" class="form-control" placeholder="Write your message here..."></textarea>
+              <span class="error-text" id="contactMessageError"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Send Message</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Direct Contact &amp; Links</h3>
+          <p style="margin-bottom: 1.5rem;">
+            You can also reach me directly through email or connect via GitHub and LinkedIn.
+          </p>
+          <div class="profile-meta-list">
+            <div class="profile-meta-item">
+              <span>Name</span>
+              <span>Jagadish S</span>
+            </div>
+            <div class="profile-meta-item">
+              <span>College</span>
+              <span>Jain Institute of Technology, Davangere</span>
+            </div>
+            <div class="profile-meta-item">
+              <span>Location</span>
+              <span>Davanagere, Karnataka</span>
+            </div>
+            <div class="profile-meta-item">
+              <span>Phone</span>
+              <span><a href="tel:+919148858149">+91 9148858149</a></span>
+            </div>
+            <div class="profile-meta-item">
+              <span>Email</span>
+              <span><a href="mailto:sjagadish89772@gmail.com">sjagadish89772@gmail.com</a></span>
+            </div>
+            <div class="profile-meta-item">
+              <span>GitHub</span>
+              <span><a href="https://github.com/Jagadish-03S" target="_blank" rel="noopener noreferrer">github.com/Jagadish-03S</a></span>
+            </div>
+            <div class="profile-meta-item">
+              <span>LinkedIn</span>
+              <span><a href="https://linkedin.com/in/jagadish-s-05070a36a/" target="_blank" rel="noopener noreferrer">linkedin.com/in/jagadish-s-05070a36a</a></span>
+            </div>
+            <div class="profile-meta-item">
+              <span>Portfolio</span>
+              <span><a href="https://jagadish-03s.github.io/jaggu-web/" target="_blank" rel="noopener noreferrer">jagadish-03s.github.io/jaggu-web</a></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Jaggu WebSuite &bull; Built by Jagadish S.</p>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="resume.html">Resume</a>
+        <a href="registration/index.php">Registration</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
