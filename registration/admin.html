@@ -39,11 +39,12 @@
       <div class="container">
         <!-- Login Card -->
         <div id="loginSection" class="form-card" style="max-width: 480px; margin: 0 auto;">
-          <h2 style="margin-bottom: 0.5rem;">Admin Sign In</h2>
-          <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 1.5rem;">
+          <h2 id="authTitle" style="margin-bottom: 0.5rem;">Admin Sign In</h2>
+          <p id="authSubtitle" style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 1.5rem;">
             Authenticate via Supabase Auth to access student records.
           </p>
           <div id="loginError" class="alert alert-error" style="display: none;"></div>
+          <div id="loginSuccess" class="alert alert-success" style="display: none;"></div>
           <form id="adminLoginForm">
             <div class="form-group" style="margin-bottom: 1rem;">
               <label for="adminEmail">Admin Email</label>
@@ -51,10 +52,14 @@
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem;">
               <label for="adminPassword">Password</label>
-              <input type="password" id="adminPassword" class="form-control" placeholder="Enter password" required>
+              <input type="password" id="adminPassword" class="form-control" placeholder="Enter password (min 6 chars)" minlength="6" required>
             </div>
             <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%;">Sign In</button>
           </form>
+          <p style="text-align: center; margin-top: 1.25rem; font-size: 0.88rem; color: var(--text-secondary);">
+            <span id="toggleText">First time here?</span>
+            <a href="#" id="toggleAuthMode" style="font-weight: 600;">Create Admin Account</a>
+          </p>
         </div>
 
         <!-- Dashboard Section -->
@@ -125,6 +130,26 @@
       const { url, publishableKey } = window.SUPABASE_CONFIG;
       let accessToken = sessionStorage.getItem('jaggu_admin_token') || '';
       let allRows = [];
+      let isSignUp = false;
+
+      $('#toggleAuthMode').on('click', function (e) {
+        e.preventDefault();
+        isSignUp = !isSignUp;
+        $('#loginError, #loginSuccess').hide();
+        if (isSignUp) {
+          $('#authTitle').text('Create Admin Account');
+          $('#authSubtitle').text('Register a new Supabase Auth admin user.');
+          $('#loginBtn').text('Create Account');
+          $('#toggleText').text('Already have an account?');
+          $('#toggleAuthMode').text('Sign In');
+        } else {
+          $('#authTitle').text('Admin Sign In');
+          $('#authSubtitle').text('Authenticate via Supabase Auth to access student records.');
+          $('#loginBtn').text('Sign In');
+          $('#toggleText').text('First time here?');
+          $('#toggleAuthMode').text('Create Admin Account');
+        }
+      });
 
       function showDashboard() {
         $('#loginSection').hide();
@@ -138,13 +163,17 @@
 
       $('#adminLoginForm').on('submit', async function (e) {
         e.preventDefault();
-        $('#loginError').hide();
+        $('#loginError, #loginSuccess').hide();
         const email = $.trim($('#adminEmail').val());
         const password = $('#adminPassword').val();
-        $('#loginBtn').prop('disabled', true).text('Signing in...');
+        $('#loginBtn').prop('disabled', true).text(isSignUp ? 'Creating account...' : 'Signing in...');
 
         try {
-          const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+          const endpoint = isSignUp
+            ? `${url}/auth/v1/signup`
+            : `${url}/auth/v1/token?grant_type=password`;
+
+          const res = await fetch(endpoint, {
             method: 'POST',
             headers: {
               apikey: publishableKey,
@@ -153,8 +182,18 @@
             body: JSON.stringify({ email, password })
           });
           const data = await res.json();
-          if (!res.ok || !data.access_token) {
-            throw new Error(data.error_description || data.msg || 'Invalid login credentials.');
+          if (!res.ok) {
+            throw new Error(data.error_description || data.msg || data.message || 'Authentication failed.');
+          }
+          if (isSignUp && !data.access_token) {
+            $('#loginSuccess')
+              .text('Account created! Please check your email to confirm, then sign in.')
+              .fadeIn();
+            $('#toggleAuthMode').trigger('click');
+            return;
+          }
+          if (!data.access_token) {
+            throw new Error('Invalid login credentials.');
           }
           accessToken = data.access_token;
           sessionStorage.setItem('jaggu_admin_token', accessToken);
@@ -162,7 +201,7 @@
         } catch (err) {
           $('#loginError').text(err.message).fadeIn();
         } finally {
-          $('#loginBtn').prop('disabled', false).text('Sign In');
+          $('#loginBtn').prop('disabled', false).text(isSignUp ? 'Create Account' : 'Sign In');
         }
       });
 
